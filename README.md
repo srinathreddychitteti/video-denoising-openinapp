@@ -1,59 +1,71 @@
-# Video Denoising Script
+# Video Denoising with BM3D
 
-This Python script utilizes the BM3D denoising algorithm and OpenCV to process multiple video files. It is designed to download input videos from Google Drive, denoise each frame, and save the denoised videos in a subdirectory named "output_videos."
+[![CI](https://github.com/srinathreddychitteti/video-denoising-openinapp/actions/workflows/ci.yml/badge.svg)](https://github.com/srinathreddychitteti/video-denoising-openinapp/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-## Table of Contents
+A command-line tool that removes noise from videos frame by frame with the **BM3D** (Block-Matching and 3D filtering) algorithm and OpenCV, reporting the PSNR of each frame. It was originally written as a take-home assignment for OpenInApp.
 
-1. [Prerequisites](#prerequisites)
-2. [Installation](#installation)
-3. [Usage](#usage)
-4. [Output](#output)
-5. [Metrics](#metrics)
-6. [Notes](#notes)
-7. [File Descriptions](#file-descriptions)
+## Features
 
-
-## Prerequisites
-
-Ensure that you have the required Python libraries installed:
-
-bash
-pip install -r requirements.txt
+- Denoises each BGR channel of every frame with BM3D.
+- Reads local files or downloads them from Google Drive (`--drive-id`).
+- Writes MP4 output at the original resolution and frame rate.
+- Prints per-frame and average PSNR.
+- `--max-frames` for quick previews, since BM3D is computationally heavy.
 
 ## Installation
-Clone or download the repository:
 
-```git clone https://github.com/srinathreddychitteti/video-denoising-openinapp.git```
-
-Navigate to the script directory:
-
-
-```cd videodenoisingscript```
-
-Run the script:
-
-
-```python video_denoising.py```
+```bash
+git clone https://github.com/srinathreddychitteti/video-denoising-openinapp.git
+cd video-denoising-openinapp
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
 
 ## Usage
-Replace the placeholder Google Drive IDs in the video_drive_ids list in video_denoising_script.py with the actual IDs of your input videos.
 
-Run the script as described in the Installation section.
+```bash
+# Denoise the included sample (preview the first 10 frames)
+python video_denoising.py sample_input.mp4 --max-frames 10
 
-The script will download each video from Google Drive, denoise it using BM3D, and save the denoised version in the "output_videos" subdirectory.
+# Choose the output file and filter strength
+python video_denoising.py input.mp4 -o clean.mp4 --sigma 15
 
-## Output
-Denoised videos are saved in the "output_videos" subdirectory with filenames like "output1.mp4", "output2.mp4", and so on.
-A sample output file is given at ```https://drive.google.com/file/d/14jSfDAOaPlZkWy4ShOZzQqrUzEmio8Xp/view?usp=sharing```
+# Download from Google Drive and denoise (repeat --drive-id for more videos)
+python video_denoising.py --drive-id <FILE_ID>
+```
 
-## Metrics
-The script calculates the Peak Signal-to-Noise Ratio (PSNR) for each frame, indicating the quality of denoising. The average PSNR over all frames is also provided.
+| Option | Default | Description |
+|---|---|---|
+| `inputs` | – | one or more local video files |
+| `--drive-id ID` | – | Google Drive file to download and process (repeatable) |
+| `-o, --output` | `output_videos/<name>_denoised.mp4` | output path (single input only) |
+| `--sigma` | `20` | BM3D noise standard deviation. Higher values smooth more. |
+| `--max-frames N` | all | process only the first N frames |
 
-## Notes
-Make sure to replace the Google Drive IDs in the script with the actual IDs of your input videos.
-If the "output_videos" subdirectory does not exist, the script will create it.
-The denoising parameters, such as the BM3D sigma_psd value, can be adjusted in the script according to specific requirements.
+**Performance:** BM3D runs on the CPU. On a typical laptop, one 406×720 frame takes about 30 seconds, so the full 823-frame sample takes hours. Use `--max-frames` to try settings first.
 
-## File Descriptions
-video_denoising.py: The main Python script for denoising videos.
-requirements.txt: Specifies the required Python packages and their versions.
+## About the PSNR metric
+
+There is no clean reference video, so PSNR is computed between each **input** frame and its **denoised** version. It shows how much the filter changed the frame: lower PSNR means stronger smoothing. It does not measure how close the output is to the true clean signal. The unit tests check that BM3D actually reduces noise, using synthetic frames where the clean image is known.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+## Files
+
+| File | Description |
+|---|---|
+| `video_denoising.py` | the denoising tool |
+| `sample_input.mp4` | sample noisy video (406×720, 30 fps) |
+| `tests/` | unit tests using small synthetic videos |
+
+## License
+
+[MIT](LICENSE) © Srinath Reddy Chitteti
